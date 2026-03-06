@@ -8,13 +8,12 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 
-//  Connect using REDIS_URL from .env
 const redisClient = createClient({
   username: "default",
-  password: "qwas,1298",
+  password: process.env.REDIS_PASSWORD,
   socket: {
-    host: "redis-19052.crce206.ap-south-1-1.ec2.cloud.redislabs.com",
-    port: 19052
+    host: process.env.REDIS_HOST,
+    port: process.env.REDIS_PORT
   }
 });
 
@@ -22,11 +21,10 @@ redisClient.on("error", (err) => {
   console.error("Redis Error:", err);
 });
 
-// Connect to Redis
+
 await redisClient.connect();
 console.log("Redis Connected");
 
-// 🎟 Booking Endpoint
 app.post("/book", async (req, res) => {
   const { seatId } = req.body;
 
@@ -37,7 +35,7 @@ app.post("/book", async (req, res) => {
   const lockKey = `lock:${seatId}`;
   const lockValue = uuidv4();
 
-  // Try to acquire lock
+
   const lock = await redisClient.set(lockKey, lockValue, {
     NX: true,
     PX: 5000
@@ -50,7 +48,7 @@ app.post("/book", async (req, res) => {
   }
 
   try {
-    // Simulate booking delay
+    
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     return res.json({
@@ -58,7 +56,7 @@ app.post("/book", async (req, res) => {
     });
 
   } finally {
-    // Release lock safely
+    
     const currentValue = await redisClient.get(lockKey);
     if (currentValue === lockValue) {
       await redisClient.del(lockKey);
@@ -66,7 +64,7 @@ app.post("/book", async (req, res) => {
   }
 });
 
-// Start server
+
 app.listen(3000, () => {
   console.log("Server running on port 3000");
 });
