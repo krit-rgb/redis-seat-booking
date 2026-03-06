@@ -9,7 +9,7 @@ const app = express();
 app.use(express.json());
 
 const redisClient = createClient({
-  username: "default",
+  username: process.env.REDIS_USERNAME,
   password: process.env.REDIS_PASSWORD,
   socket: {
     host: process.env.REDIS_HOST,
@@ -20,7 +20,6 @@ const redisClient = createClient({
 redisClient.on("error", (err) => {
   console.error("Redis Error:", err);
 });
-
 
 await redisClient.connect();
 console.log("Redis Connected");
@@ -35,7 +34,6 @@ app.post("/book", async (req, res) => {
   const lockKey = `lock:${seatId}`;
   const lockValue = uuidv4();
 
-
   const lock = await redisClient.set(lockKey, lockValue, {
     NX: true,
     PX: 5000
@@ -48,7 +46,6 @@ app.post("/book", async (req, res) => {
   }
 
   try {
-    
     await new Promise(resolve => setTimeout(resolve, 2000));
 
     return res.json({
@@ -56,7 +53,6 @@ app.post("/book", async (req, res) => {
     });
 
   } finally {
-    
     const currentValue = await redisClient.get(lockKey);
     if (currentValue === lockValue) {
       await redisClient.del(lockKey);
@@ -64,7 +60,8 @@ app.post("/book", async (req, res) => {
   }
 });
 
+const PORT = process.env.PORT || 3000;
 
-app.listen(3000, () => {
-  console.log("Server running on port 3000");
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
 });
